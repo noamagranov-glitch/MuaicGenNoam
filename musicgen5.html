@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="author" content="Noam Agranov">
+    <title>Music Genre Roulette</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap');
+        
+        :root {
+            --teal-300: #5eead4;
+            --teal-400: #2dd4bf;
+            --emerald-400: #34d399;
+            --emerald-500: #10b981;
+            --gray-900: #111827;
+            --gray-400: #9ca3af;
+            --gray-300: #d1d5db;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0f2027; /* Fallback */
+            color: #ffffff;
+            overscroll-behavior-y: none;
+            min-height: 100vh; /* Fallback for older browsers */
+            min-height: 100dvh; /* Modern mobile dynamic viewport */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            
+            /* Cross-browser text selection prevention */
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            
+            overflow: hidden; /* Important for vibe layer */
+            position: relative;
+        }
+
+        /* Base Default Background */
+        #base-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            z-index: -2;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Dynamic Vibe Layer */
+        #vibe-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            pointer-events: none;
+            display: flex;
+            align-items: flex-end; /* For eq bars */
+            justify-content: center;
+            overflow: hidden; /* Prevents scrollbar flashes on Windows */
+        }
+
+        .show-vibe {
+            opacity: 1 !important;
+        }
+
+        /* --- VIBE ANIMATIONS --- */
+
+        /* 1. Pop / R&B (Bubbles & Pink/Blue) */
+        .vibe-pop { background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 50%, #8e2de2 100%); }
+        .bubble {
+            position: absolute;
+            bottom: -50px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: floatUp linear forwards;
+        }
+        @keyframes floatUp {
+            to { transform: translateY(-110vh) scale(1.5) rotate(360deg); opacity: 0; }
+        }
+
+        /* 2. Electronic / Psytrance (Neon Grid) */
+        .vibe-electronic { background: #050505; perspective: 1000px; }
+        .psy-grid {
+            position: absolute;
+            bottom: -30%; left: -50%;
+            width: 200%; height: 150%;
+            background: 
+                repeating-linear-gradient(transparent, transparent 40px, rgba(0, 255, 255, 0.4) 40px, rgba(0, 255, 255, 0.4) 42px),
+                repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255, 0, 255, 0.4) 40px, rgba(255, 0, 255, 0.4) 42px);
+            transform: rotateX(75deg);
+            animation: gridMove 2s linear infinite;
+        }
+        @keyframes gridMove {
+            from { transform: rotateX(75deg) translateY(0); }
+            to { transform: rotateX(75deg) translateY(42px); }
+        }
+
+        /* 3. Heavy / Metal / Punk (Dark Red & Shake) */
+        .vibe-heavy { background: radial-gradient(circle at center, #3a0000 0%, #000000 100%); }
+        .lightning {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: white; opacity: 0;
+            animation: flash 4s infinite;
+        }
+        @keyframes flash {
+            0%, 95%, 98%, 100% { opacity: 0; }
+            96%, 99% { opacity: 0.2; }
+        }
+        .shake-active { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 2px, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, -2px, 0); }
+            40%, 60% { transform: translate3d(4px, 2px, 0); }
+        }
+
+        /* 4. Hip Hop (Equalizer) */
+        .vibe-hiphop { background: linear-gradient(to top, #240b36, #c31432); }
+        .eq-container {
+            display: flex; gap: 8px; align-items: flex-end; height: 30vh; width: 100%; padding: 0 10%;
+            position: absolute; bottom: 0; opacity: 0.6;
+        }
+        .eq-bar {
+            flex: 1; background: #ffdf00;
+            animation: eqBounce ease-in-out infinite alternate;
+            border-radius: 5px 5px 0 0;
+        }
+        @keyframes eqBounce {
+            0% { height: 10%; }
+            100% { height: 100%; }
+        }
+
+        /* 5. Classical / Jazz (Floating Notes) */
+        .vibe-classy { background: linear-gradient(135deg, #000428, #004e92); }
+        .music-note {
+            position: absolute;
+            bottom: -50px; color: rgba(255, 215, 0, 0.4);
+            font-size: 2rem; font-weight: bold;
+            animation: floatUpSlow linear forwards;
+        }
+        @keyframes floatUpSlow {
+            to { transform: translateY(-110vh) rotate(45deg); opacity: 0; }
+        }
+
+        /* 6. World / Israeli / Country (Earthy Dust) */
+        .vibe-earthy { background: linear-gradient(135deg, #603813, #b29f94); }
+        .dust {
+            position: absolute; background: rgba(255,200,150,0.5);
+            border-radius: 50%; filter: blur(2px);
+            animation: drift linear infinite forwards;
+        }
+        @keyframes drift {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        /* --- UI STYLES --- */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%; max-width: 32rem;
+            border-radius: 1.5rem; padding: 1.5rem;
+            text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            position: relative; z-index: 10;
+        }
+
+        @media (min-width: 640px) { .glass-card { padding: 3rem; } }
+
+        .icon-container { display: flex; justify-content: center; margin-bottom: 1.5rem; color: var(--teal-400); }
+        h1 { font-size: 1.875rem; font-weight: 900; margin-bottom: 0.5rem; letter-spacing: -0.025em; }
+        @media (min-width: 640px) { h1 { font-size: 3rem; line-height: 1; } }
+        
+        .subtitle { color: var(--gray-300); margin-bottom: 2rem; font-size: 1rem; }
+        @media (min-width: 640px) { .subtitle { margin-bottom: 2.5rem; font-size: 1.125rem; } }
+
+        .display-area { min-height: 120px; display: flex; align-items: center; justify-content: center; flex-direction: column; margin-bottom: 2rem; }
+        @media (min-width: 640px) { .display-area { margin-bottom: 2.5rem; } }
+
+        #genre-display {
+            font-size: 1.875rem; font-weight: 700; color: var(--teal-300);
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.5); transition: all 0.1s ease-in-out;
+        }
+        @media (min-width: 640px) { #genre-display { font-size: 3rem; } }
+
+        #genre-category {
+            font-size: 0.75rem; color: var(--gray-400); margin-top: 0.75rem;
+            text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+            opacity: 0; transition: opacity 0.5s;
+        }
+        @media (min-width: 640px) { #genre-category { font-size: 0.875rem; } }
+
+        #generate-btn {
+            width: 100%; background: linear-gradient(to right, var(--teal-400), var(--emerald-500));
+            color: var(--gray-900); font-weight: 700; font-size: 1.125rem;
+            padding: 1rem 1.5rem; border-radius: 1rem; border: none;
+            box-shadow: 0 0 20px rgba(45, 212, 191, 0.4); display: flex;
+            align-items: center; justify-content: center; gap: 0.75rem;
+            cursor: pointer; transition: all 0.2s; font-family: inherit;
+        }
+        #generate-btn:hover { background: linear-gradient(to right, var(--teal-300), var(--emerald-400)); transform: translateY(-2px); box-shadow: 0 0 30px rgba(45, 212, 191, 0.6); }
+        #generate-btn:active { transform: scale(0.95); }
+        @media (min-width: 640px) { #generate-btn { font-size: 1.25rem; } }
+
+        #action-links {
+            display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.5rem;
+            opacity: 0; transform: translateY(1rem); transition: all 0.5s; pointer-events: none;
+        }
+        @media (min-width: 640px) { #action-links { flex-direction: row; } }
+
+        .action-link {
+            flex: 1; color: white; font-weight: 600; padding: 0.75rem 1rem;
+            border-radius: 0.75rem; display: flex; align-items: center; justify-content: center;
+            gap: 0.5rem; text-decoration: none; transition: background-color 0.2s;
+        }
+        #spotify-link { background-color: #1DB954; }
+        #spotify-link:active, #spotify-link:hover { background-color: #1ed760; }
+        #youtube-link { background-color: #FF0000; }
+        #youtube-link:active, #youtube-link:hover { background-color: #ff3333; }
+
+        #download-btn {
+            margin-top: 1.5rem; font-size: 0.875rem; color: var(--gray-400); background: none;
+            border: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+            margin-left: auto; margin-right: auto; cursor: pointer; transition: color 0.2s; font-family: inherit;
+        }
+        #download-btn:active, #download-btn:hover { color: var(--teal-300); }
+
+        .rights-reserved {
+            margin-top: 1.5rem;
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            opacity: 0.7;
+            letter-spacing: 0.05em;
+        }
+
+        .show-links { opacity: 1 !important; transform: translateY(0) !important; pointer-events: auto !important; }
+        .show-category { opacity: 1 !important; }
+        .shuffling { opacity: 0.5; filter: blur(2px); transform: scale(0.98); }
+        .copied-text { color: var(--teal-300) !important; }
+    </style>
+</head>
+<body>
+
+    <div id="base-bg"></div>
+    <div id="vibe-layer"></div>
+
+    <main id="main-card" class="glass-card">
+        <div class="content">
+            <div class="icon-container">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            </div>
+            
+            <h1>Genre Roulette</h1>
+            <p class="subtitle">Discover your next favorite sound.</p>
+
+            <div class="display-area">
+                <div id="genre-display">?</div>
+                <div id="genre-category">Category</div>
+            </div>
+
+            <button id="generate-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                Generate Random Genre
+            </button>
+
+            <div id="action-links">
+                <a id="spotify-link" class="action-link" style="cursor: pointer;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+                    Spotify
+                </a>
+                <a id="youtube-link" class="action-link" style="cursor: pointer;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+                    YouTube Music
+                </a>
+            </div>
+
+            <button id="download-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span id="copy-text">Copy App Code</span>
+            </button>
+
+            <div class="rights-reserved">
+                &copy; 2026 Noam Agranov. All Rights Reserved.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const genreDatabase = [
+            // Psytrance & Subgenres
+            { name: "Progressive Psytrance", category: "Psytrance" }, { name: "Full-On Psytrance", category: "Psytrance" },
+            { name: "Darkpsy", category: "Psytrance" }, { name: "Forest Psytrance", category: "Psytrance" },
+            { name: "Hi-Tech Psytrance", category: "Psytrance" }, { name: "Goa Trance", category: "Psytrance" },
+            { name: "Suomisaundi", category: "Psytrance" }, { name: "Psybient (Psy-Chill)", category: "Psytrance" },
+            // Pop & Mainstream
+            { name: "Synthpop", category: "Pop" }, { name: "Hyperpop", category: "Pop" }, 
+            { name: "K-Pop", category: "Pop" }, { name: "J-Pop", category: "Pop" }, 
+            { name: "City Pop", category: "Pop" }, { name: "Indie Pop", category: "Pop" },
+            { name: "Dream Pop", category: "Pop" }, { name: "Chamber Pop", category: "Pop" },
+            { name: "Italo Disco", category: "Pop" }, { name: "Latin Pop", category: "Pop" },
+            // Rock & Alternative
+            { name: "Math Rock", category: "Rock" }, { name: "Shoegaze", category: "Rock" },
+            { name: "Post-Rock", category: "Rock" }, { name: "Psychedelic Rock", category: "Rock" },
+            { name: "Garage Rock", category: "Rock" }, { name: "Noise Rock", category: "Rock" },
+            { name: "Grunge", category: "Rock" }, { name: "Britpop", category: "Rock" },
+            { name: "Surf Rock", category: "Rock" }, { name: "Krautrock", category: "Rock" },
+            { name: "Stoner Rock", category: "Rock" }, { name: "Russian Rock", category: "Rock" },
+            // Metal & Punk
+            { name: "Doom Metal", category: "Metal" }, { name: "Black Metal", category: "Metal" },
+            { name: "Symphonic Metal", category: "Metal" }, { name: "Folk Metal", category: "Metal" },
+            { name: "Nu Metal", category: "Metal" }, { name: "Deathcore", category: "Metal" },
+            { name: "Post-Hardcore", category: "Punk" }, { name: "Ska Punk", category: "Punk" },
+            { name: "Crust Punk", category: "Punk" }, { name: "Celtic Punk", category: "Punk" },
+            { name: "Pop Punk", category: "Punk" }, { name: "Emo", category: "Punk" },
+            // Hip Hop & R&B
+            { name: "Boom Bap", category: "Hip Hop" }, { name: "Trap", category: "Hip Hop" },
+            { name: "Grime", category: "Hip Hop" }, { name: "Drill", category: "Hip Hop" },
+            { name: "Lo-Fi Hip Hop", category: "Hip Hop" }, { name: "Trip Hop", category: "Hip Hop" },
+            { name: "Neo-Soul", category: "R&B/Soul" }, { name: "Motown", category: "R&B/Soul" },
+            // Electronic & Dance (Non-Psy)
+            { name: "House", category: "Electronic" }, { name: "Techno", category: "Electronic" },
+            { name: "Drum and Bass", category: "Electronic" }, { name: "Dubstep", category: "Electronic" },
+            { name: "Ambient", category: "Electronic" }, { name: "Vaporwave", category: "Electronic" },
+            { name: "Synthwave", category: "Electronic" }, { name: "Hardstyle", category: "Electronic" },
+            { name: "Breakbeat", category: "Electronic" }, { name: "Chiptune", category: "Electronic" },
+            { name: "Darkwave", category: "Electronic" }, { name: "UK Garage", category: "Electronic" },
+            // World & Traditional
+            { name: "Afrobeat", category: "World" }, { name: "Bossa Nova", category: "World" },
+            { name: "Flamenco", category: "World" }, { name: "Mariachi", category: "World" },
+            { name: "Tuvan Throat Singing", category: "World" }, { name: "Klezmer", category: "World" },
+            { name: "Samba", category: "World" }, { name: "Reggaeton", category: "World" },
+            { name: "Dancehall", category: "World" }, { name: "Dub", category: "World" },
+            // Jazz, Blues & Classical
+            { name: "Acid Jazz", category: "Jazz" }, { name: "Bebop", category: "Jazz" },
+            { name: "Gypsy Jazz", category: "Jazz" }, { name: "Dark Jazz", category: "Jazz" },
+            { name: "Delta Blues", category: "Blues" }, { name: "Chicago Blues", category: "Blues" },
+            { name: "Baroque", category: "Classical" }, { name: "Romantic", category: "Classical" },
+            // Country & Folk
+            { name: "Bluegrass", category: "Country/Folk" }, { name: "Americana", category: "Country/Folk" },
+            { name: "Dark Folk", category: "Country/Folk" }, { name: "Celtic Folk", category: "Country/Folk" },
+            // Israeli
+            { name: "Mizrahi", category: "World" }, { name: "Israeli Pop", category: "Pop" },
+            { name: "Israeli Rock", category: "Rock" }, { name: "Shirei Eretz Yisrael", category: "World" },
+            { name: "Israeli Hip Hop", category: "Hip Hop" }
+        ];
+
+        let isAnimating = false;
+        let vibeIntervals = []; 
+        let currentSearchQuery = "";
+
+        function getRandomGenre() {
+            return genreDatabase[Math.floor(Math.random() * genreDatabase.length)];
+        }
+
+        function safeVibrate(pattern) {
+            try { if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(pattern); } 
+            catch (e) { console.warn("Vibrate blocked"); }
+        }
+
+        function clearVibes() {
+            const vibeLayer = document.getElementById('vibe-layer');
+            const mainCard = document.getElementById('main-card');
+            
+            vibeIntervals.forEach(clearInterval);
+            vibeIntervals = [];
+
+            vibeLayer.className = '';
+            vibeLayer.innerHTML = '';
+            vibeLayer.classList.remove('show-vibe');
+            mainCard.classList.remove('shake-active');
+        }
+
+        function triggerVibe(category) {
+            const vibeLayer = document.getElementById('vibe-layer');
+            const mainCard = document.getElementById('main-card');
+            vibeLayer.className = 'show-vibe';
+
+            if (category === 'Pop' || category === 'R&B/Soul') {
+                vibeLayer.classList.add('vibe-pop');
+                for(let i=0; i<15; i++) {
+                    let bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    let size = Math.random() * 40 + 10;
+                    bubble.style.width = size + 'px';
+                    bubble.style.height = size + 'px';
+                    bubble.style.left = Math.random() * 100 + 'vw';
+                    bubble.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    bubble.style.animationDelay = Math.random() * 2 + 's';
+                    vibeLayer.appendChild(bubble);
+                }
+            } 
+            else if (category === 'Electronic' || category === 'Psytrance') {
+                vibeLayer.classList.add('vibe-electronic');
+                let grid = document.createElement('div');
+                grid.className = 'psy-grid';
+                vibeLayer.appendChild(grid);
+            } 
+            else if (category === 'Metal' || category === 'Punk' || category === 'Rock') {
+                vibeLayer.classList.add('vibe-heavy');
+                let lightning = document.createElement('div');
+                lightning.className = 'lightning';
+                vibeLayer.appendChild(lightning);
+                
+                mainCard.classList.add('shake-active');
+                setTimeout(() => mainCard.classList.remove('shake-active'), 500);
+            }
+            else if (category === 'Hip Hop') {
+                vibeLayer.classList.add('vibe-hiphop');
+                let eqContainer = document.createElement('div');
+                eqContainer.className = 'eq-container';
+                for(let i=0; i<12; i++) {
+                    let bar = document.createElement('div');
+                    bar.className = 'eq-bar';
+                    bar.style.animationDuration = (Math.random() * 0.5 + 0.3) + 's';
+                    eqContainer.appendChild(bar);
+                }
+                vibeLayer.appendChild(eqContainer);
+            }
+            else if (category === 'Classical' || category === 'Jazz' || category === 'Blues') {
+                vibeLayer.classList.add('vibe-classy');
+                const notes = ['♪', '♫', '♬', '♭', '♮'];
+                for(let i=0; i<10; i++) {
+                    let note = document.createElement('div');
+                    note.className = 'music-note';
+                    note.innerText = notes[Math.floor(Math.random() * notes.length)];
+                    note.style.left = Math.random() * 100 + 'vw';
+                    note.style.animationDuration = (Math.random() * 5 + 4) + 's';
+                    note.style.animationDelay = Math.random() * 2 + 's';
+                    vibeLayer.appendChild(note);
+                }
+            }
+            else if (category === 'World' || category === 'Country/Folk') {
+                vibeLayer.classList.add('vibe-earthy');
+                for(let i=0; i<20; i++) {
+                    let dust = document.createElement('div');
+                    dust.className = 'dust';
+                    let size = Math.random() * 6 + 2;
+                    dust.style.width = size + 'px';
+                    dust.style.height = size + 'px';
+                    dust.style.left = Math.random() * 100 + 'vw';
+                    dust.style.top = Math.random() * 100 + 'vh';
+                    dust.style.animationDuration = (Math.random() * 10 + 5) + 's';
+                    vibeLayer.appendChild(dust);
+                }
+            }
+        }
+
+        function generateGenre() {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const displayElement = document.getElementById('genre-display');
+            const categoryElement = document.getElementById('genre-category');
+            const actionLinks = document.getElementById('action-links');
+            const spotifyLink = document.getElementById('spotify-link');
+            const youtubeLink = document.getElementById('youtube-link');
+
+            actionLinks.classList.remove('show-links');
+            categoryElement.classList.remove('show-category');
+            displayElement.classList.add('shuffling');
+            clearVibes();
+
+            let shuffleCount = 0;
+            const maxShuffles = 15;
+            let finalGenre = null;
+
+            safeVibrate(50);
+
+            const shuffleInterval = setInterval(() => {
+                const tempGenre = getRandomGenre();
+                displayElement.innerText = tempGenre.name;
+                shuffleCount++;
+
+                if (shuffleCount >= maxShuffles) {
+                    clearInterval(shuffleInterval);
+                    finishGeneration();
+                }
+            }, 80);
+            
+            function finishGeneration() {
+                finalGenre = getRandomGenre();
+                displayElement.innerText = finalGenre.name;
+                categoryElement.innerText = `Category: ${finalGenre.category}`;
+                displayElement.classList.remove('shuffling');
+                
+                safeVibrate([100, 50, 100]);
+                triggerVibe(finalGenre.category);
+                
+                currentSearchQuery = encodeURIComponent(`${finalGenre.name} music`);
+
+                setTimeout(() => {
+                    categoryElement.classList.add('show-category');
+                    actionLinks.classList.add('show-links');
+                    isAnimating = false;
+                }, 300);
+            }
+        }
+
+        function copyAppCode() {
+            const clone = document.documentElement.cloneNode(true);
+            
+            clone.querySelector('#genre-display').innerText = '?';
+            clone.querySelector('#genre-category').innerText = 'Category';
+            clone.querySelector('#genre-category').classList.remove('show-category');
+            clone.querySelector('#action-links').classList.remove('show-links');
+            
+            clone.querySelector('#vibe-layer').className = '';
+            clone.querySelector('#vibe-layer').innerHTML = '';
+            clone.querySelector('#main-card').classList.remove('shake-active');
+            
+            const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+            const textArea = document.createElement("textarea");
+            textArea.value = htmlContent;
+            
+            // Fortified styling so virtual keyboard doesn't open on Firefox/Edge mobile
+            textArea.style.position = 'fixed';
+            textArea.style.top = '-9999px';
+            textArea.style.left = '-9999px';
+            textArea.style.width = '2em';
+            textArea.style.height = '2em';
+            textArea.style.opacity = '0'; 
+            textArea.setAttribute('readonly', '');
+            
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            textArea.setSelectionRange(0, 99999); 
+            
+            try {
+                document.execCommand('copy');
+                const copyText = document.getElementById('copy-text');
+                const originalText = copyText.innerText;
+                copyText.innerText = 'Copied to Clipboard!';
+                copyText.classList.add('copied-text');
+                
+                setTimeout(() => {
+                    copyText.innerText = originalText;
+                    copyText.classList.remove('copied-text');
+                }, 2000);
+            } catch (err) { console.error('Failed to copy', err); }
+            
+            document.body.removeChild(textArea);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('generate-btn').addEventListener('click', generateGenre);
+            document.getElementById('download-btn').addEventListener('click', copyAppCode);
+            
+            document.getElementById('spotify-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                if(currentSearchQuery) window.open(`https://open.spotify.com/search/${currentSearchQuery}`, '_blank');
+            });
+            
+            document.getElementById('youtube-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                if(currentSearchQuery) window.open(`https://music.youtube.com/search?q=${currentSearchQuery}`, '_blank');
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
